@@ -154,8 +154,22 @@ python tools/check_schema.py  # 迁移结果与 ORM 模型逐列比对（防两�
 docker compose up --build   # postgres:16 + redis:7 + 本服务（自动 alembic upgrade head）
 ```
 
-> 已随仓提供 `Dockerfile` / `docker-compose.yml`。**本机构建环境无法访问 `docker.io`（拉取镜像 i/o timeout），容器构建未实测**；
-> 本机实测路径是 `make check` / `make smoke` / `make migrate`（见第一、四节实测输出）。若审核方有外网，可直接 `docker compose up --build` 复核。
+**容器栈已实测**（2026-11-28，真实 PostgreSQL 16，非模拟）：
+
+```
+镜像构建        Successfully tagged order-1953-api:latest
+compose ps      1953-api-1 Up / 1953-db-1 Up (healthy) / 1953-redis-1 Up
+api 启动日志    alembic ... Running upgrade -> 0001_academy_v1
+                Uvicorn running on http://0.0.0.0:8000
+GET /healthz    200 {"status":"ok","app":"order-1953","model":"mock"}
+冒烟（打容器）  10 项 PASS / FAILED=0（四条验收项全过）
+结构比对        SCHEMA OK: 5 tables（对 PG16 实例逐列比对，非 SQLite）
+落库计数        applications=1  todos=1  leads=1
+```
+
+完整原始输出见 `docs/evidence/docker.txt`。实测时本机 8000 端口被占用，用临时 override 文件把端口改成 8011:8000；
+仓库内的 `Dockerfile` / `docker-compose.yml` / 服务代码未因此改动。`docker.io` 直连在本机超时，实测时经可达镜像源拉取并本地打 tag，
+`FROM python:3.11-slim` 与 `image: postgres:16 / redis:7` 字样保持原样。
 
 ## 九、边界（本单不做）
 
@@ -166,4 +180,4 @@ docker compose up --build   # postgres:16 + redis:7 + 本服务（自动 alembic
 ## 十、验收对照与证据
 
 四条验收项逐项对照（含原文、实现位置、用例名、证据文件）见 **`docs/ACCEPTANCE.md`**；
-原始执行输出见 `docs/evidence/pytest.txt`、`docs/evidence/smoke.txt`、`docs/evidence/schema.txt`。
+原始执行输出见 `docs/evidence/pytest.txt`、`docs/evidence/smoke.txt`、`docs/evidence/schema.txt`、`docs/evidence/docker.txt`。

@@ -1,0 +1,86 @@
+# 容器化实测证据（docker compose + PostgreSQL 16）
+
+生成时间：2026-11-28T18:54:49+08:00
+镜像：`order-1953-api:latest`（`Dockerfile`，base `python:3.11-slim`）
+说明：本机 8000 端口已被占用，故实测时用 `-f /tmp/compose_8011.yml` 覆盖端口为 8011:8000；
+`docker-compose.yml` / `Dockerfile` / 服务代码均未因测试改动，仓库内交付文件与实测一致。
+镜像拉取走本机可达的镜像源（`docker.io` 直连超时），已本地 tag 成 `python:3.11-slim` / `postgres:16` / `redis:7`，
+`Dockerfile` 与 `docker-compose.yml` 的 FROM/image 字样未改。
+
+## 容器栈全量冒烟
+
+```
+$ cd /home/ubuntuuser/.clawhunt/orders/1953 && PORT=8011 .venv/bin/python tools/smoke_flow.py 2>&1 | tail -14
+PASS  服务已启动 /healthz   [{'status': 'ok', 'app': 'order-1953', 'model': 'mock'}]
+PASS  GET /template 返回模板与附件规则
+PASS  验收项1 缺 1 道必填题 → 422 且 completeness<100   [status=422 completeness=80]
+PASS  验收项2 exe 附件 → 422
+PASS  验收项2 第 6 个附件 → 422
+PASS  正常提交 → 201 submitted   [status=201]
+PASS  验收项4 课程运营待办出现一条「新的训练营申请」   [total=1]
+PASS  提交后线索同步消费者写入招商线索
+PASS  验收项3 interview 状态撤回 → 409   [status=409]
+PASS  超过报名截止时间提交 → 409   [status=409]
+
+FAILED=0
+```
+
+## compose ps
+
+```
+$ docker compose --project-directory /home/ubuntuuser/.clawhunt/orders/1953 -f /tmp/compose_8011.yml ps --format '{{.Name}}  {{.Image}}  {{.Status}}'
+1953-api-1  1953-api  Up 24 seconds
+1953-db-1  postgres:16  Up 30 seconds (healthy)
+1953-redis-1  redis:7  Up 30 seconds
+```
+
+## api 容器日志（含 alembic 迁移）
+
+```
+$ docker logs 1953-api-1 2>&1 | head -12
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_academy_v1, academy v1: sessions / applications / ops todos / lead sync
+INFO:     Started server process [8]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     172.25.0.1:44956 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     172.25.0.1:44960 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     172.25.0.1:44974 - "POST /api/dev/sessions HTTP/1.1" 201 Created
+INFO:     172.25.0.1:44986 - "POST /api/dev/mini-users HTTP/1.1" 201 Created
+INFO:     172.25.0.1:44992 - "GET /api/mini/academy/sessions/fd161466-80ea-4e04-a84a-6c1161a5b800/applications/template HTTP/1.1" 200 OK
+```
+
+## ORM 与 PG16 逐列比对
+
+```
+$ cd /home/ubuntuuser/.clawhunt/orders/1953 && DATABASE_URL='postgresql+psycopg://app:app@127.0.0.1:5432/app' .venv/bin/python tools/check_schema.py 2>&1 | tail -2
+SCHEMA OK: 5 tables, columns/nullable 与 ORM 模型一致 (postgresql+psycopg://app:app@127.0.0.1:5432/app)
+```
+
+## PG16 实际表
+
+```
+$ docker exec 1953-db-1 psql -U app -d app -c '\dt' 2>&1 | sed -n '1,12p'
+List of relations
+ Schema |         Name         | Type  | Owner 
+--------+----------------------+-------+-------
+ public | academy_applications | table | app
+ public | academy_sessions     | table | app
+ public | alembic_version      | table | app
+ public | lead_sync_records    | table | app
+ public | mini_users           | table | app
+ public | ops_todos            | table | app
+(6 rows)
+```
+
+## 数据落库计数
+
+```
+$ docker exec 1953-db-1 psql -U app -d app -c 'select (select count(*) from academy_applications) as apps, (select count(*) from ops_todos) as todos, (select count(*) from lead_sync_records) as leads;' 2>&1 | sed -n '1,5p'
+apps | todos | leads 
+------+-------+-------
+    2 |     2 |     2
+(1 row)
+```
