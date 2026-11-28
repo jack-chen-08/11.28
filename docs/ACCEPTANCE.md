@@ -51,4 +51,7 @@ make smoke     # 真起 uvicorn，10 项 PASS / FAILED=0
 make evidence  # 重生成 docs/evidence/{pytest,smoke,schema}.txt
 ```
 
+另已做**干净克隆复跑**：从远程仓库 `--depth 1` 重新 clone 到空目录后执行 `pytest -q`，同样 `34 passed`（2026-11-28），
+说明仓库内提交的文件自足，不依赖本机未提交的文件。
+
 > 说明：`docker compose` 相关文件已随仓交付，但本机构建环境无法访问 `docker.io` 拉取镜像（i/o timeout），因此**容器构建未实测**；README 第八节已同样标注，非本单验收项。
