@@ -1,0 +1,2 @@
+# 由 alembic 迁移建库后与 ORM 逐列比对（非 AUTO_CREATE 建表）
+SCHEMA OK: 5 tables, columns/nullable 与 ORM 模型一致 (sqlite:///./.smoke.db)
