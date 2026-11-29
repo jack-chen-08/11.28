@@ -7,6 +7,8 @@
 =============================== warnings summary ===============================
 .venv/lib/python3.14/site-packages/alembic/config.py:604
 .venv/lib/python3.14/site-packages/alembic/config.py:604
+.venv/lib/python3.14/site-packages/alembic/config.py:604
+.venv/lib/python3.14/site-packages/alembic/config.py:604
   /home/ubuntuuser/.clawhunt/orders/1953/.venv/lib/python3.14/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
     util.warn_deprecated(
 
@@ -15,4 +17,4 @@
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-34 passed, 3 warnings in 2.25s
+34 passed, 5 warnings in 2.41s

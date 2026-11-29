@@ -19,21 +19,15 @@ os.environ.setdefault("APP_ENV", "test")
 
 
 def _reset_and_migrate() -> None:
-    """把库清空后只跑 migrations —— 被测 schema 与交付的 0001 迁移完全一致。"""
-    from sqlalchemy import create_engine, text
-
-    engine = create_engine(_TEST_DB, future=True)
-    if engine.dialect.name == "postgresql":
-        with engine.begin() as conn:
-            conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
-            conn.execute(text("CREATE SCHEMA public"))
-
+    """用迁移自身重置库（downgrade base -> upgrade head）：
+    不跑裸 SQL、不依赖具体的库名，被测 schema 只可能来自交付的 0001 迁移。"""
     from alembic import command
     from alembic.config import Config as AlembicConfig
 
     cfg = AlembicConfig(str(ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(ROOT / "alembic"))
     cfg.set_main_option("sqlalchemy.url", _TEST_DB)
+    command.downgrade(cfg, "base")   # 空库上是 no-op；有残表时按 0001 的 downgrade 逆序清理
     command.upgrade(cfg, "head")
 
 
