@@ -7,7 +7,7 @@ PORT="${PORT:-8019}"
 export PORT
 export DATABASE_URL="${DATABASE_URL:-sqlite:///$PWD/.smoke.db}"
 export MOCK_MODE=1
-export AUTO_CREATE="${AUTO_CREATE:-1}"
+export AUTO_CREATE="${AUTO_CREATE:-0}"   # 表由 alembic 迁移建出；只有显式置 1 才 create_all
 export APP_ENV=smoke
 mkdir -p docs/evidence
 

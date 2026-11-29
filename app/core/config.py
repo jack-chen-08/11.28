@@ -24,8 +24,8 @@ class Settings:
     redis_url: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
     # 外部依赖未就绪时统一走桩：README 标注对接点与切换开关（验收项要求）
     mock_mode: bool = _bool("MOCK_MODE", True)
-    # 本地/测试自动建表；生产走 alembic upgrade head，保持 0
-    auto_create: bool = _bool("AUTO_CREATE", True)
+    # 默认 0：表一律由 alembic 迁移建出；只有显式 AUTO_CREATE=1 才 create_all（仅本地应急）
+    auto_create: bool = _bool("AUTO_CREATE", False)
     # 上传网关（对象存储）未就绪时只落元数据，切 0 后走 STORAGE_ENDPOINT
     storage_endpoint: str = os.getenv("STORAGE_ENDPOINT", "")
     # 线索同步消费端（招商线索）；空 = 落本地表由消费者轮询
