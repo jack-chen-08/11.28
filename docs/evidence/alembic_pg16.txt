@@ -1,4 +1,4 @@
-INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
-INFO  [alembic.runtime.migration] Will assume transactional DDL.
-0001_academy_v1 (head)
-<base> -> 0001_academy_v1 (head), academy v1: sessions / applications / ops todos / lead sync
+# alembic current / history（PostgreSQL 16.16 真库）
+0002_soft_delete_ops_lead (head)
+0001_academy_v1 -> 0002_soft_delete_ops_lead (head), ops_todos / lead_sync_records 补软删除列
+<base> -> 0001_academy_v1, academy v1: sessions / applications / ops todos / lead sync

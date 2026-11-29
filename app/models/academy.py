@@ -67,7 +67,7 @@ class Application(Base, UUIDPkMixin, TimestampMixin, CreatedByMixin, SoftDeleteM
     template_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
 
-class OpsTodo(Base, UUIDPkMixin, TimestampMixin, CreatedByMixin):
+class OpsTodo(Base, UUIDPkMixin, TimestampMixin, CreatedByMixin, SoftDeleteMixin):
     """站内待办（课程运营工作台）。"""
 
     __tablename__ = "ops_todos"
@@ -82,7 +82,7 @@ class OpsTodo(Base, UUIDPkMixin, TimestampMixin, CreatedByMixin):
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
 
 
-class LeadSyncRecord(Base, UUIDPkMixin, TimestampMixin, CreatedByMixin):
+class LeadSyncRecord(Base, UUIDPkMixin, TimestampMixin, CreatedByMixin, SoftDeleteMixin):
     """招商线索同步记录：本单只负责写入待同步/已同步记录，消费端见 app/services/lead_sync.py。"""
 
     __tablename__ = "lead_sync_records"

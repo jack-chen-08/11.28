@@ -1,1 +1,2 @@
+# 结构比对（PostgreSQL 16.16）
 SCHEMA OK: 5 tables, columns/nullable 与 ORM 模型一致 (postgresql+psycopg://app:app@127.0.0.1:15432/app)

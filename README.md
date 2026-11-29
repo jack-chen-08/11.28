@@ -119,7 +119,7 @@ python tools/check_schema.py  # 迁移结果与 ORM 模型逐列比对（防两�
 `tools/check_schema.py` 实测：`SCHEMA OK: 5 tables, columns/nullable 与 ORM 模型一致`。
 `AUTO_CREATE=0` 时应用不会自动建表，必须走迁移。**测试也走这条路**：`tests/conftest.py` 先把库清空，
 只执行 `alembic upgrade head` 建表，再跑用例（不调用 `Base.metadata.create_all`），
-因此四条验收标准是在交付的 `0001_academy_v1` 迁移建出的 schema 上通过的。
+因此四条验收标准是在交付的迁移链（`0001_academy_v1` → `0002_soft_delete_ops_lead`）建出的 schema 上通过的。
 真实 PostgreSQL 16 上的原始输出见 `docs/evidence/pytest_pg16.txt`、`smoke_pg16.txt`、`schema_pg16.txt`、`alembic_pg16.txt`、`pg16_version.txt`。
 
 ## 六、对接点与桩（MOCK_MODE）
@@ -179,7 +179,7 @@ GET /healthz    200 {"status":"ok","app":"order-1953","model":"mock"}
 
 ```bash
 export TEST_DATABASE_URL='postgresql+psycopg://app:app@127.0.0.1:15432/app'
-.venv/bin/python -m alembic upgrade head          # 0001_academy_v1 (head)
+.venv/bin/python -m alembic upgrade head          # 0002_soft_delete_ops_lead (head)
 AUTO_CREATE=0 .venv/bin/python -m pytest -q       # 34 passed
 DATABASE_URL="$TEST_DATABASE_URL" AUTO_CREATE=0 PORT=8033 bash tools/smoke.sh   # 10 项 PASS / FAILED=0
 DATABASE_URL="$TEST_DATABASE_URL" .venv/bin/python tools/check_schema.py        # SCHEMA OK: 5 tables
@@ -190,7 +190,7 @@ DATABASE_URL="$TEST_DATABASE_URL" .venv/bin/python tools/check_schema.py        
 | 项目 | 结果 | 证据文件 |
 |:--|:--|:--|
 | 服务端版本 | `PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu` | `pg16_version.txt` |
-| 迁移 | `0001_academy_v1 (head)`，`Context impl PostgresqlImpl` | `alembic_pg16.txt` |
+| 迁移 | `0002_soft_delete_ops_lead (head)`，`Context impl PostgresqlImpl` | `alembic_pg16.txt` |
 | pytest | **34 passed**（含四条 AC 用例），表由迁移建出 | `pytest_pg16.txt` |
 | 冒烟（真 uvicorn） | 10 项 PASS / `FAILED=0` | `smoke_pg16.txt` |
 | 结构比对 | `SCHEMA OK: 5 tables, columns/nullable 与 ORM 模型一致` | `schema_pg16.txt` |

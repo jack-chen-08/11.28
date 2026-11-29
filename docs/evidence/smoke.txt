@@ -1,5 +1,5 @@
-# 真实服务冒烟（uvicorn 127.0.0.1:8034，DATABASE_URL=postgresql+psycopg://app:app@127.0.0.1:15432/app）
-# 2026-11-29T18:53:19+08:00
+# 真实服务冒烟（uvicorn 127.0.0.1:8036，DATABASE_URL=postgresql+psycopg://app:app@127.0.0.1:15432/app）
+# 2026-11-29T19:10:33+08:00
 
 PASS  服务已启动 /healthz   [{'status': 'ok', 'app': 'order-1953', 'model': 'mock'}]
 PASS  GET /template 返回模板与附件规则
