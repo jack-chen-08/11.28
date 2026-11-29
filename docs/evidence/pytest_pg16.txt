@@ -1,0 +1,18 @@
+# 验收环境：真实 PostgreSQL 16（docker 容器 pgvector/pgvector:pg16，宿主 127.0.0.1:15432）
+# 连接串：postgresql+psycopg://app:app@127.0.0.1:15432/app
+# 建表方式：alembic upgrade head（tests/conftest.py 内 AUTO_CREATE=0，不调用 create_all）
+# 服务端版本：PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu
+# 命令：TEST_DATABASE_URL=postgresql+psycopg://app:app@127.0.0.1:15432/app .venv/bin/python -m pytest -q
+..................................                                       [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/alembic/config.py:604
+.venv/lib/python3.14/site-packages/alembic/config.py:604
+  /home/ubuntuuser/.clawhunt/orders/1953/.venv/lib/python3.14/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /home/ubuntuuser/.clawhunt/orders/1953/.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+34 passed, 3 warnings in 2.22s

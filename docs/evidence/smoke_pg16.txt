@@ -1,0 +1,15 @@
+# 真实服务冒烟（uvicorn 127.0.0.1:8033，DATABASE_URL=postgresql+psycopg://app:app@127.0.0.1:15432/app）
+# 2026-11-29T18:47:33+08:00
+
+PASS  服务已启动 /healthz   [{'status': 'ok', 'app': 'order-1953', 'model': 'mock'}]
+PASS  GET /template 返回模板与附件规则
+PASS  验收项1 缺 1 道必填题 → 422 且 completeness<100   [status=422 completeness=80]
+PASS  验收项2 exe 附件 → 422
+PASS  验收项2 第 6 个附件 → 422
+PASS  正常提交 → 201 submitted   [status=201]
+PASS  验收项4 课程运营待办出现一条「新的训练营申请」   [total=1]
+PASS  提交后线索同步消费者写入招商线索
+PASS  验收项3 interview 状态撤回 → 409   [status=409]
+PASS  超过报名截止时间提交 → 409   [status=409]
+
+FAILED=0

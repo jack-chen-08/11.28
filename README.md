@@ -1,7 +1,7 @@
 # 训练营申请提交接口（S6-ACAD-024）
 
 会员空间平台 · 学院 v1 —— 小程序训练营申请的模板、草稿、提交、撤回、本人状态查询。
-FastAPI + SQLAlchemy 2 + Alembic，PostgreSQL 16 为目标库，本地/测试用 SQLite。
+FastAPI + SQLAlchemy 2 + Alembic，PostgreSQL 16 为目标库。**单元/接口测试默认连真 PostgreSQL 16**（`TEST_DATABASE_URL`，表由 alembic 迁移建出，`AUTO_CREATE=0`）；没有 docker 的机器才退回临时 SQLite 做快速自检。
 
 > 交付范围严格限定工单《本单范围》的五条接口与模板校验；会员小程序本体（S3-MINI）、
 > 招商线索模块、运营工作台均按「接口桩 / mock」处理，对接点见第六节。
@@ -117,8 +117,10 @@ python tools/check_schema.py  # 迁移结果与 ORM 模型逐列比对（防两�
 ```
 
 `tools/check_schema.py` 实测：`SCHEMA OK: 5 tables, columns/nullable 与 ORM 模型一致`。
-`AUTO_CREATE=0` 时应用不会自动建表，必须走迁移 —— 已在「alembic 建库 + AUTO_CREATE=0」的条件下重跑
-`make smoke` 全绿（见 `docs/evidence/smoke.txt`）。
+`AUTO_CREATE=0` 时应用不会自动建表，必须走迁移。**测试也走这条路**：`tests/conftest.py` 先把库清空，
+只执行 `alembic upgrade head` 建表，再跑用例（不调用 `Base.metadata.create_all`），
+因此四条验收标准是在交付的 `0001_academy_v1` 迁移建出的 schema 上通过的。
+真实 PostgreSQL 16 上的原始输出见 `docs/evidence/pytest_pg16.txt`、`smoke_pg16.txt`、`schema_pg16.txt`、`alembic_pg16.txt`、`pg16_version.txt`。
 
 ## 六、对接点与桩（MOCK_MODE）
 
@@ -139,7 +141,7 @@ python tools/check_schema.py  # 迁移结果与 ORM 模型逐列比对（防两�
 | `DATABASE_URL` | `postgresql+psycopg://app:app@localhost:5432/app` | 目标库 |
 | `REDIS_URL` | `redis://localhost:6379/0` | 预留（幂等/缓存），本单未强依赖 |
 | `MOCK_MODE` | `1` | 1=桩（本地令牌、开发接口挂载）；0=真实对接 |
-| `AUTO_CREATE` | `1` | 本地/测试自动建表；生产置 0 走 alembic |
+| `AUTO_CREATE` | `0` | 一律走 alembic 迁移建表；测试同样置 0（遗留脚本里显式置 1 才会 `create_all`） |
 | `MAX_ATTACHMENTS` | `5` | 附件个数上限 |
 | `MAX_ATTACHMENT_BYTES` | `20971520` | 单个附件上限（20MB） |
 | `ALLOWED_ATTACHMENT_EXT` | `pdf,jpg,png,pptx` | 允许扩展名 |
@@ -171,7 +173,35 @@ GET /healthz    200 {"status":"ok","app":"order-1953","model":"mock"}
 仓库内的 `Dockerfile` / `docker-compose.yml` / 服务代码未因此改动。`docker.io` 直连在本机超时，实测时经可达镜像源拉取并本地打 tag，
 `FROM python:3.11-slim` 与 `image: postgres:16 / redis:7` 字样保持原样。
 
-## 九、边界（本单不做）
+## 九、真 PostgreSQL 16 上的验证（2026-11-29 返工）
+
+返工要求：验证层必须与《统一技术约定》一致 —— 真库 + 迁移建表。落法是改测试夹具，不改业务代码。
+
+```bash
+export TEST_DATABASE_URL='postgresql+psycopg://app:app@127.0.0.1:15432/app'
+.venv/bin/python -m alembic upgrade head          # 0001_academy_v1 (head)
+AUTO_CREATE=0 .venv/bin/python -m pytest -q       # 34 passed
+DATABASE_URL="$TEST_DATABASE_URL" AUTO_CREATE=0 PORT=8033 bash tools/smoke.sh   # 10 项 PASS / FAILED=0
+DATABASE_URL="$TEST_DATABASE_URL" .venv/bin/python tools/check_schema.py        # SCHEMA OK: 5 tables
+```
+
+实测（原始输出逐份存 `docs/evidence/`）：
+
+| 项目 | 结果 | 证据文件 |
+|:--|:--|:--|
+| 服务端版本 | `PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu` | `pg16_version.txt` |
+| 迁移 | `0001_academy_v1 (head)`，`Context impl PostgresqlImpl` | `alembic_pg16.txt` |
+| pytest | **34 passed**（含四条 AC 用例），表由迁移建出 | `pytest_pg16.txt` |
+| 冒烟（真 uvicorn） | 10 项 PASS / `FAILED=0` | `smoke_pg16.txt` |
+| 结构比对 | `SCHEMA OK: 5 tables, columns/nullable 与 ORM 模型一致` | `schema_pg16.txt` |
+
+连接串形态：`postgresql+psycopg://<user>:<password>@<host>:<port>/<db>`（psycopg 3 驱动，非 psycopg2）；
+启动方式：`AUTO_CREATE=0` + `alembic upgrade head` 建表后起 `uvicorn app.main:app`，或直接用
+`docker compose up`（compose 内服务同样 `AUTO_CREATE=0`，依赖 db 健康后自动迁移）。
+
+复现容器：`docker run -d --name pg1953 -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=app -p 15432:5432 pgvector/pgvector:pg16`。
+
+## 十、边界（本单不做）
 
 - 面试排期、录取/拒绝的运营动作（属学院 v1 其它工单）。
 - 附件二进制存储与病毒扫描（属上传网关工单）。

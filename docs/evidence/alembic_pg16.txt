@@ -1,0 +1,4 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+0001_academy_v1 (head)
+<base> -> 0001_academy_v1 (head), academy v1: sessions / applications / ops todos / lead sync
